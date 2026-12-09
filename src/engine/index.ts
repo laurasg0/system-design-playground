@@ -9,4 +9,11 @@ export {
 } from './node/resource-node'
 export { sampleExponential } from './random/exponential'
 export { createStream, type Random } from './random/random'
+export {
+  runScenario,
+  type RunMetrics,
+  type RunResult,
+  type ScenarioConfig,
+  type SimulationEvent,
+} from './simulation/run-scenario'
 export { SimClock } from './time/clock'
