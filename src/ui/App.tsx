@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import { Topology } from './components/Topology'
 import { I18nProvider, useI18n } from './i18n/i18n'
 import type { Locale, MessageKey } from './i18n/messages'
 import {
@@ -285,28 +286,31 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
   }
   const { metrics } = result
   return (
-    <dl className="metric-cards">
-      <div className="metric-card">
-        <dt>{t('metricCompleted')}</dt>
-        <dd>{metrics.completed}</dd>
-      </div>
-      <div className="metric-card">
-        <dt>{t('metricRejected')}</dt>
-        <dd>{metrics.rejected}</dd>
-      </div>
-      <div className="metric-card">
-        <dt>{t('metricPending')}</dt>
-        <dd>{metrics.pending}</dd>
-      </div>
-      <div className="metric-card">
-        <dt>{t('metricMeanLatency')}</dt>
-        <dd>
-          {metrics.latency.meanMs === undefined
-            ? t('unavailable')
-            : `${metrics.latency.meanMs.toFixed(1)} ms`}
-        </dd>
-      </div>
-    </dl>
+    <div className="stack-wide">
+      <Topology result={result} />
+      <dl className="metric-cards">
+        <div className="metric-card">
+          <dt>{t('metricCompleted')}</dt>
+          <dd>{metrics.completed}</dd>
+        </div>
+        <div className="metric-card">
+          <dt>{t('metricRejected')}</dt>
+          <dd>{metrics.rejected}</dd>
+        </div>
+        <div className="metric-card">
+          <dt>{t('metricPending')}</dt>
+          <dd>{metrics.pending}</dd>
+        </div>
+        <div className="metric-card">
+          <dt>{t('metricMeanLatency')}</dt>
+          <dd>
+            {metrics.latency.meanMs === undefined
+              ? t('unavailable')
+              : `${metrics.latency.meanMs.toFixed(1)} ms`}
+          </dd>
+        </div>
+      </dl>
+    </div>
   )
 }
 

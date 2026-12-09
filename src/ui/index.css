@@ -306,3 +306,108 @@ select:focus-visible {
   color: var(--danger);
   font-size: 0.75rem;
 }
+
+.topology-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.topology {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.topology-arrow {
+  align-self: center;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.topology-node {
+  flex: 1 1 180px;
+  min-width: 180px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+.topology-node h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.topology-state {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.topology-node-normal .topology-state {
+  color: var(--accent);
+}
+
+.topology-node-saturated {
+  border-color: var(--warning);
+}
+
+.topology-node-saturated .topology-state {
+  color: var(--warning);
+}
+
+.topology-node-full {
+  border-color: var(--danger);
+}
+
+.topology-node-full .topology-state {
+  color: var(--danger);
+}
+
+.topology-node dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.5rem;
+}
+
+.topology-node dt {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.topology-node dd {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+  font-size: 0.8125rem;
+}
+
+.topology-legend {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .topology {
+    flex-direction: column;
+  }
+
+  .topology-arrow {
+    transform: rotate(90deg);
+  }
+}
