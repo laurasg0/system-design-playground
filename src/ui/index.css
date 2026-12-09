@@ -625,3 +625,21 @@ select:focus-visible {
   padding: 0.5rem 1rem;
   cursor: pointer;
 }
+
+.export-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.checkbox-field input {
+  accent-color: var(--accent);
+}

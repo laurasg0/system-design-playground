@@ -1,5 +1,6 @@
-import { useReducer, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import { exportRun } from './export/export-run'
 import { EventExplorer } from './components/EventExplorer'
 import { MetricsPanel } from './components/MetricsPanel'
 import { PlaybackControls } from './components/PlaybackControls'
@@ -8,13 +9,16 @@ import { I18nProvider, useI18n } from './i18n/i18n'
 import type { Locale, MessageKey } from './i18n/messages'
 import { compareRuns, type ComparisonMetricId, type ComparisonWarning } from './state/comparison'
 import {
+  DEFAULT_SCENARIO,
   GUIDED_STEPS,
   initialPlaygroundState,
   playgroundReducer,
   withParam,
   type GuidedStep,
   type ParamField,
+  type PlaygroundState,
 } from './state/playground-state'
+import { loadConfig, saveConfig, type KeyValueStore } from './state/storage'
 
 const STEP_LABEL_KEYS: Record<GuidedStep, MessageKey> = {
   objective: 'stepObjective',
@@ -36,7 +40,11 @@ function App() {
 
 function Playground() {
   const { t, locale, setLocale } = useI18n()
-  const [state, dispatch] = useReducer(playgroundReducer, initialPlaygroundState)
+  const [state, dispatch] = useReducer(playgroundReducer, window.localStorage, initStateFromStorage)
+
+  useEffect(() => {
+    saveConfig(window.localStorage, state.config)
+  }, [state.config])
 
   const run = () => {
     dispatch({ type: 'run-completed', result: runScenario(state.config) })
@@ -183,7 +191,9 @@ function Playground() {
           </div>
         )}
 
-        {state.step === 'observe' && <ObserveStep result={state.result} />}
+        {state.step === 'observe' && (
+          <ObserveStep result={state.result} hypothesis={state.hypothesis} />
+        )}
 
         {state.step === 'compare' && (
           <CompareStep
@@ -288,7 +298,17 @@ function currentValue(config: ScenarioConfig, field: ParamField): number {
   }
 }
 
-function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
+function initStateFromStorage(store: KeyValueStore): PlaygroundState {
+  return { ...initialPlaygroundState, config: loadConfig(store) ?? DEFAULT_SCENARIO }
+}
+
+function ObserveStep({
+  result,
+  hypothesis,
+}: {
+  readonly result: RunResult | undefined
+  readonly hypothesis: string
+}) {
   const { t } = useI18n()
   if (result === undefined) {
     return <p className="prose">{t('observeEmpty')}</p>
@@ -299,7 +319,51 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
       <PlaybackControls result={result} />
       <MetricsPanel result={result} />
       <EventExplorer result={result} />
+      <ExportControls result={result} hypothesis={hypothesis} />
     </div>
+  )
+}
+
+function ExportControls({
+  result,
+  hypothesis,
+}: {
+  readonly result: RunResult
+  readonly hypothesis: string
+}) {
+  const { t } = useI18n()
+  const [includeEvents, setIncludeEvents] = useState(false)
+
+  const download = () => {
+    const payload = exportRun(result, {
+      hypothesis: hypothesis === '' ? undefined : hypothesis,
+      includeEvents,
+    })
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `sdp-run-${Date.now()}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <section className="export-controls" aria-label={t('exportTitle')}>
+      <h2 className="section-title">{t('exportTitle')}</h2>
+      <label className="checkbox-field">
+        <input
+          type="checkbox"
+          checked={includeEvents}
+          onChange={(event) => setIncludeEvents(event.target.checked)}
+        />
+        <span>{t('exportIncludeEvents')}</span>
+      </label>
+      {includeEvents && <p className="hint">{t('exportWarning')}</p>}
+      <button type="button" className="secondary-action" onClick={download}>
+        {t('exportButton')}
+      </button>
+    </section>
   )
 }
 
