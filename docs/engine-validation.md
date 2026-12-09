@@ -37,3 +37,17 @@ Se usa el mismo uniforme `SAME_DRAW = 0.5` en los tres flujos, de modo que los t
 ## Tolerancias
 
 `toBeCloseTo(valor, 6)` en los escenarios inyectados solo absorbe el error de coma flotante al recuperar los tiempos objetivo (≈1e-10 relativo). No es una tolerancia estadística: la validación frente a M/M/c/K es otra clase de test (TB8) con sus propias tolerancias justificadas por métrica.
+
+## Validación estadística frente a M/M/c/K (TB8)
+
+Clase de test distinta de los escenarios exactos anteriores: aquí no se fijan tiempos, se compara el comportamiento estacionario del motor con la teoría.
+
+**Método.** N = 10 ejecuciones independientes con semillas fijas (100-109 para nodos aislados, 200-209 para el pipeline) de T = 600 s simulados. Cada métrica (bloqueo = rechazadas / llegadas, cola media ponderada por tiempo, utilización) produce un valor por ejecución; se calcula la media y un intervalo de confianza del 95 % (t de Student, df = N − 1) y se exige que el valor de referencia M/M/c/K caiga dentro. La tolerancia es, por tanto, específica de cada métrica y se deriva de la variabilidad observada y del tamaño de muestra, no de un porcentaje universal. Con semillas fijas el resultado es determinista en CI: no hay tests intermitentes.
+
+**Referencia y magnitudes.** Probabilidades estacionarias de M/M/c/K. Para el caso de un servidor con a = 0.8 y K = 10 la referencia es: rechazo ≈ 0.023, cola media ≈ 2.19 y utilización ≈ 0.78; el semiintervalo del IC se calcula de la muestra (orden de 0.001-0.002 para el rechazo, ≈ 7 % relativo para la cola). Erlang B se usa solo cuando K = C, con una implementación recursiva independiente de la de las probabilidades estacionarias.
+
+**Pipeline controlado.** No se asume Poisson aguas abajo. El escenario satura deliberadamente el nodo limitante (BD con capacidad 2 req/s frente a una demanda de 50 req/s, con la API sobrada): bajo sobrecarga sostenida el nodo cuello está ocupado casi todo el tiempo, así que el throughput completado debe converger a su capacidad y su utilización acercarse a 1, mientras la utilización de la API queda muy por debajo. La tolerancia del ±5 % alrededor de la capacidad se justifica porque la sobrecarga es 25× y las desviaciones restantes son calentamiento, borde del horizonte y error de muestreo (<2 %).
+
+**Limitación.** Un IC que contiene la referencia es un criterio de no rechazo: no demuestra la ausencia de un sesgo pequeño del motor. Las semillas están fijas; cambiarlas exige re-verificar los resultados.
+
+**Coste.** Estos tests son los más lentos de la suite (ejecuciones de 600 s simulados × 10 semillas); se mantienen porque son la única clase que contrasta el motor contra la teoría.
