@@ -26,6 +26,7 @@ export interface PlaygroundState {
   readonly hypothesis: string
   readonly config: ScenarioConfig
   readonly result: RunResult | undefined
+  readonly runs: readonly RunResult[]
 }
 
 export const initialPlaygroundState: PlaygroundState = {
@@ -33,6 +34,7 @@ export const initialPlaygroundState: PlaygroundState = {
   hypothesis: '',
   config: DEFAULT_SCENARIO,
   result: undefined,
+  runs: [],
 }
 
 export type ParamField =
@@ -129,6 +131,11 @@ export function playgroundReducer(
     case 'set-config':
       return { ...state, config: action.config, result: undefined }
     case 'run-completed':
-      return { ...state, result: action.result, step: 'observe' }
+      return {
+        ...state,
+        result: action.result,
+        runs: [...state.runs, action.result].slice(-10),
+        step: 'observe',
+      }
   }
 }

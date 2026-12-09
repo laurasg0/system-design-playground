@@ -51,6 +51,20 @@ describe('playgroundReducer', () => {
     expect(state.result).toBe(result)
     expect(state.step).toBe('observe')
   })
+
+  it('keeps a run history for comparison across configuration changes', () => {
+    const first = runScenario(DEFAULT_SCENARIO)
+    const second = runScenario({ ...DEFAULT_SCENARIO, arrivalRatePerSecond: 40 })
+    let state = playgroundReducer(initialPlaygroundState, { type: 'run-completed', result: first })
+    state = playgroundReducer(state, { type: 'run-completed', result: second })
+    expect(state.runs).toHaveLength(2)
+    state = playgroundReducer(state, {
+      type: 'set-config',
+      config: { ...DEFAULT_SCENARIO, seed: 7 },
+    })
+    expect(state.result).toBeUndefined()
+    expect(state.runs).toHaveLength(2)
+  })
 })
 
 describe('withParam', () => {

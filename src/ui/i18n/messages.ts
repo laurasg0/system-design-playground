@@ -29,7 +29,18 @@ const es = {
   runButton: 'Ejecutar simulación',
   runHint: 'La misma semilla y los mismos parámetros producen el mismo resultado.',
   observeEmpty: 'Ejecuta la simulación para ver resultados.',
-  compareEmpty: 'La comparación de ejecuciones llegará en una fase posterior.',
+  compareNeedTwo: 'Ejecuta dos simulaciones para compararlas.',
+  compareBaseline: 'Ejecución A',
+  compareCandidate: 'Ejecución B',
+  compareDelta: 'Diferencia (B − A)',
+  warningMultipleParameters:
+    'Han cambiado varios parámetros a la vez: la diferencia no puede atribuirse a uno solo.',
+  warningDifferentSeed:
+    'Las semillas son distintas: parte de la diferencia es variabilidad aleatoria.',
+  warningPartial:
+    'Comparas una ejecución parcial con una completa: no son directamente comparables.',
+  repeatWithPreviousSeed: 'Repetir con la semilla de A',
+  metricEndToEndWait: 'Espera extremo a extremo',
   metricCompleted: 'Completadas',
   metricRejected: 'Rechazadas',
   metricPending: 'Pendientes',
@@ -128,7 +139,17 @@ const en: Record<MessageKey, string> = {
   runButton: 'Run simulation',
   runHint: 'The same seed and parameters always produce the same result.',
   observeEmpty: 'Run the simulation to see results.',
-  compareEmpty: 'Comparing runs arrives in a later phase.',
+  compareNeedTwo: 'Run the simulation twice to compare them.',
+  compareBaseline: 'Run A',
+  compareCandidate: 'Run B',
+  compareDelta: 'Difference (B − A)',
+  warningMultipleParameters:
+    'Several parameters changed at once: the difference cannot be attributed to one.',
+  warningDifferentSeed: 'Seeds differ: part of the difference is random variability.',
+  warningPartial:
+    'You are comparing a partial run with a complete one: they are not directly comparable.',
+  repeatWithPreviousSeed: 'Repeat with the seed of A',
+  metricEndToEndWait: 'End-to-end wait',
   metricCompleted: 'Completed',
   metricRejected: 'Rejected',
   metricPending: 'Pending',

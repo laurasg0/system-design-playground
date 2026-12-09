@@ -6,6 +6,7 @@ import { PlaybackControls } from './components/PlaybackControls'
 import { Topology } from './components/Topology'
 import { I18nProvider, useI18n } from './i18n/i18n'
 import type { Locale, MessageKey } from './i18n/messages'
+import { compareRuns, type ComparisonMetricId, type ComparisonWarning } from './state/comparison'
 import {
   GUIDED_STEPS,
   initialPlaygroundState,
@@ -184,7 +185,12 @@ function Playground() {
 
         {state.step === 'observe' && <ObserveStep result={state.result} />}
 
-        {state.step === 'compare' && <p className="prose">{t('compareEmpty')}</p>}
+        {state.step === 'compare' && (
+          <CompareStep
+            runs={state.runs}
+            onUsePreviousSeed={(seed) => updateConfig({ ...state.config, seed })}
+          />
+        )}
 
         {state.step === 'reflect' && (
           <ol className="prose reflect-list">
@@ -295,6 +301,93 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
       <EventExplorer result={result} />
     </div>
   )
+}
+
+const WARNING_KEYS: Record<ComparisonWarning, MessageKey> = {
+  'multiple-parameters': 'warningMultipleParameters',
+  'different-seed': 'warningDifferentSeed',
+  'partial-vs-complete': 'warningPartial',
+}
+
+function CompareStep({
+  runs,
+  onUsePreviousSeed,
+}: {
+  readonly runs: readonly RunResult[]
+  readonly onUsePreviousSeed: (seed: number) => void
+}) {
+  const { t } = useI18n()
+  if (runs.length < 2) {
+    return <p className="prose">{t('compareNeedTwo')}</p>
+  }
+  const baseline = runs[runs.length - 2]
+  const candidate = runs[runs.length - 1]
+  const comparison = compareRuns(baseline, candidate)
+  return (
+    <div className="stack-wide">
+      {comparison.warnings.length > 0 && (
+        <ul className="warning-list">
+          {comparison.warnings.map((warning) => (
+            <li key={warning}>{t(WARNING_KEYS[warning])}</li>
+          ))}
+        </ul>
+      )}
+      <div className="event-table-wrapper">
+        <table className="event-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('columnType')}</th>
+              <th scope="col">{t('compareBaseline')}</th>
+              <th scope="col">{t('compareCandidate')}</th>
+              <th scope="col">{t('compareDelta')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparison.rows.map((row) => (
+              <tr key={row.id}>
+                <td>{metricLabel(t, row.id)}</td>
+                <td>{formatMetric(row.baseline, t('unavailable'))}</td>
+                <td>{formatMetric(row.candidate, t('unavailable'))}</td>
+                <td>{formatMetric(row.delta, '–')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button
+        type="button"
+        className="secondary-action"
+        onClick={() => onUsePreviousSeed(baseline.config.seed)}
+      >
+        {t('repeatWithPreviousSeed')}
+      </button>
+    </div>
+  )
+}
+
+function metricLabel(t: (key: MessageKey) => string, id: ComparisonMetricId): string {
+  switch (id) {
+    case 'completed':
+      return t('metricCompleted')
+    case 'rejected':
+      return t('metricRejected')
+    case 'pending':
+      return t('metricPending')
+    case 'meanLatency':
+      return t('metricMeanLatency')
+    case 'p95Latency':
+      return 'p95'
+    case 'throughput':
+      return t('metricThroughput')
+    case 'rejectionRate':
+      return t('metricRejectionRate')
+    case 'endToEndWait':
+      return t('metricEndToEndWait')
+  }
+}
+
+function formatMetric(value: number | undefined, fallback: string): string {
+  return value === undefined ? fallback : value.toFixed(2)
 }
 
 function statusKey(state: 'completed' | 'interrupted' | 'cancelled'): MessageKey {

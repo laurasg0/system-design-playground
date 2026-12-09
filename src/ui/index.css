@@ -606,3 +606,22 @@ select:focus-visible {
 .event-table tbody tr:hover {
   background: var(--surface-raised);
 }
+
+.warning-list {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.5rem;
+  border: 1px solid var(--warning);
+  border-radius: 0.5rem;
+  color: var(--warning);
+  font-size: 0.8125rem;
+}
+
+.secondary-action {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
