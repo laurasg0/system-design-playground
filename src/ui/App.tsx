@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import { EventExplorer } from './components/EventExplorer'
 import { MetricsPanel } from './components/MetricsPanel'
 import { PlaybackControls } from './components/PlaybackControls'
 import { Topology } from './components/Topology'
@@ -291,6 +292,7 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
       <Topology result={result} />
       <PlaybackControls result={result} />
       <MetricsPanel result={result} />
+      <EventExplorer result={result} />
     </div>
   )
 }
