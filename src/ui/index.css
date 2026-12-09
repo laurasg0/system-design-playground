@@ -411,3 +411,53 @@ select:focus-visible {
     transform: rotate(90deg);
   }
 }
+
+.playback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.playback-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.playback-controls input[type='range'] {
+  flex: 1 1 200px;
+  accent-color: var(--accent);
+}
+
+.playback-toggle {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.playback-time {
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.playback-speed {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.playback-speed select {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+}

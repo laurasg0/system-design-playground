@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import { PlaybackControls } from './components/PlaybackControls'
 import { Topology } from './components/Topology'
 import { I18nProvider, useI18n } from './i18n/i18n'
 import type { Locale, MessageKey } from './i18n/messages'
@@ -288,6 +289,7 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
   return (
     <div className="stack-wide">
       <Topology result={result} />
+      <PlaybackControls result={result} />
       <dl className="metric-cards">
         <div className="metric-card">
           <dt>{t('metricCompleted')}</dt>
