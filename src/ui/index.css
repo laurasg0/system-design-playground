@@ -461,3 +461,84 @@ select:focus-visible {
   border-radius: 0.375rem;
   padding: 0.125rem 0.375rem;
 }
+
+.metrics-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.metric-explanation {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.metric-explanation summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.metric-explanation p {
+  margin: 0.25rem 0 0;
+}
+
+.metric-formula {
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+  color: var(--foreground);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0.75rem;
+}
+
+.chart {
+  margin: 0;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.chart figcaption {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.chart-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chart-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.125rem;
+  display: inline-block;
+}

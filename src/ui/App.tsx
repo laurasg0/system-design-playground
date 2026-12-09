@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import { MetricsPanel } from './components/MetricsPanel'
 import { PlaybackControls } from './components/PlaybackControls'
 import { Topology } from './components/Topology'
 import { I18nProvider, useI18n } from './i18n/i18n'
@@ -285,33 +286,11 @@ function ObserveStep({ result }: { readonly result: RunResult | undefined }) {
   if (result === undefined) {
     return <p className="prose">{t('observeEmpty')}</p>
   }
-  const { metrics } = result
   return (
     <div className="stack-wide">
       <Topology result={result} />
       <PlaybackControls result={result} />
-      <dl className="metric-cards">
-        <div className="metric-card">
-          <dt>{t('metricCompleted')}</dt>
-          <dd>{metrics.completed}</dd>
-        </div>
-        <div className="metric-card">
-          <dt>{t('metricRejected')}</dt>
-          <dd>{metrics.rejected}</dd>
-        </div>
-        <div className="metric-card">
-          <dt>{t('metricPending')}</dt>
-          <dd>{metrics.pending}</dd>
-        </div>
-        <div className="metric-card">
-          <dt>{t('metricMeanLatency')}</dt>
-          <dd>
-            {metrics.latency.meanMs === undefined
-              ? t('unavailable')
-              : `${metrics.latency.meanMs.toFixed(1)} ms`}
-          </dd>
-        </div>
-      </dl>
+      <MetricsPanel result={result} />
     </div>
   )
 }
