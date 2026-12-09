@@ -152,3 +152,79 @@ describe('runScenario', () => {
     expect(result.metrics.throughputPerSecond).toBe(0)
   })
 })
+
+describe('runScenario limits and states', () => {
+  it('completes at the horizon by default', () => {
+    const result = runScenario(baseConfig)
+    expect(result.status).toEqual({ state: 'completed' })
+    expect(result.partial).toBe(false)
+    expect(result.simulatedMs).toBe(baseConfig.horizonMs)
+  })
+
+  it('interrupts at the event budget and never reports it as completed', () => {
+    const result = runScenario(baseConfig, { maxEvents: 50 })
+    expect(result.status).toEqual({ state: 'interrupted', reason: 'event-budget', limit: 50 })
+    expect(result.partial).toBe(true)
+    expect(result.events.length).toBeGreaterThanOrEqual(50)
+    expect(result.simulatedMs).toBeLessThan(baseConfig.horizonMs)
+  })
+
+  it('interrupts at the request budget', () => {
+    const result = runScenario(baseConfig, { maxRequests: 10 })
+    expect(result.status).toEqual({ state: 'interrupted', reason: 'request-budget', limit: 10 })
+    expect(result.metrics.generated).toBe(10)
+    expect(result.partial).toBe(true)
+  })
+
+  it('cancels immediately with an already aborted signal', () => {
+    const result = runScenario(baseConfig, { signal: AbortSignal.abort() })
+    expect(result.status).toEqual({ state: 'cancelled' })
+    expect(result.simulatedMs).toBe(0)
+    expect(result.events).toHaveLength(0)
+    expect(result.metrics.throughputPerSecond).toBeUndefined()
+  })
+
+  it('stops when the signal is aborted mid-run', () => {
+    let checks = 0
+    const signal = {
+      get aborted() {
+        checks += 1
+        return checks > 5
+      },
+    } as AbortSignal
+    const result = runScenario(baseConfig, { signal })
+    expect(result.status).toEqual({ state: 'cancelled' })
+    expect(result.partial).toBe(true)
+    expect(result.events.length).toBeGreaterThan(0)
+    expect(result.simulatedMs).toBeLessThan(baseConfig.horizonMs)
+  })
+
+  it('uses the effective simulated time as the metrics window, not the horizon', () => {
+    const result = runScenario(baseConfig, { maxEvents: 100 })
+    expect(result.simulatedMs).toBeLessThan(baseConfig.horizonMs)
+    expect(result.simulatedMs).toBe(result.events[result.events.length - 1].time)
+    expect(result.metrics.throughputPerSecond).toBeGreaterThan(
+      (result.metrics.completed * 1000) / baseConfig.horizonMs,
+    )
+  })
+
+  it('stops at the horizon and leaves unprocessed requests pending', () => {
+    const result = runScenario({
+      ...baseConfig,
+      arrivalRatePerSecond: 200,
+      api: { servers: 1, serviceMeanMs: 100, capacity: 5 },
+      db: { servers: 1, serviceMeanMs: 200, capacity: 5 },
+    })
+    expect(result.events.every((entry) => entry.time <= baseConfig.horizonMs)).toBe(true)
+    expect(result.metrics.pending).toBeGreaterThan(0)
+  })
+
+  it('rejects configurations beyond the MVP limits', () => {
+    expect(() => runScenario({ ...baseConfig, horizonMs: 600_001 })).toThrow(RangeError)
+    expect(() => runScenario({ ...baseConfig, arrivalRatePerSecond: 1001 })).toThrow(RangeError)
+    expect(() => runScenario({ ...baseConfig, api: { ...baseConfig.api, servers: 65 } })).toThrow(
+      RangeError,
+    )
+    expect(() => runScenario(baseConfig, { maxEvents: 0 })).toThrow(RangeError)
+  })
+})

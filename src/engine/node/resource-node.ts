@@ -22,11 +22,11 @@ export interface ResourceNodeMetrics {
   readonly queueLength: number
   readonly maxQueue: number
   readonly inService: number
-  readonly meanQueue: number
-  readonly utilization: number
-  readonly throughputPerSecond: number
-  readonly offeredLoadErlangs: number
-  readonly offeredUtilization: number
+  readonly meanQueue: number | undefined
+  readonly utilization: number | undefined
+  readonly throughputPerSecond: number | undefined
+  readonly offeredLoadErlangs: number | undefined
+  readonly offeredUtilization: number | undefined
   readonly meanWaitMs: number | undefined
   readonly meanServiceMs: number | undefined
 }
@@ -128,14 +128,18 @@ export class ResourceNode<T> {
   }
 
   finalize(time: number): ResourceNodeMetrics {
-    if (!Number.isFinite(time) || time <= 0 || time < this.lastChange) {
-      throw new RangeError('finalize time must be positive, finite and not before the last event')
+    if (!Number.isFinite(time) || time < 0 || time < this.lastChange) {
+      throw new RangeError(
+        'finalize time must be finite, non-negative and not before the last event',
+      )
     }
-    const elapsed = time - this.lastChange
+    const hasWindow = time > 0
+    const elapsed = hasWindow ? time - this.lastChange : 0
     const busyArea = this.busyArea + this.inService * elapsed
     const queueArea = this.queueArea + this.waiting.length * elapsed
-    const arrivalRate = (this.arrivalsCount * 1000) / time
-    const offeredLoad = (arrivalRate * this.serviceMeanMs) / 1000
+    const arrivalRate = hasWindow ? (this.arrivalsCount * 1000) / time : undefined
+    const offeredLoad =
+      arrivalRate === undefined ? undefined : (arrivalRate * this.serviceMeanMs) / 1000
     return {
       arrivals: this.arrivalsCount,
       admitted: this.admittedCount,
@@ -144,11 +148,11 @@ export class ResourceNode<T> {
       queueLength: this.waiting.length,
       maxQueue: this.maxQueueLength,
       inService: this.inService,
-      meanQueue: queueArea / time,
-      utilization: busyArea / (this.servers * time),
-      throughputPerSecond: (this.completedCount * 1000) / time,
+      meanQueue: hasWindow ? queueArea / time : undefined,
+      utilization: hasWindow ? busyArea / (this.servers * time) : undefined,
+      throughputPerSecond: hasWindow ? (this.completedCount * 1000) / time : undefined,
       offeredLoadErlangs: offeredLoad,
-      offeredUtilization: offeredLoad / this.servers,
+      offeredUtilization: offeredLoad === undefined ? undefined : offeredLoad / this.servers,
       meanWaitMs: this.waitSamples > 0 ? this.totalWait / this.waitSamples : undefined,
       meanServiceMs: this.serviceSamples > 0 ? this.totalService / this.serviceSamples : undefined,
     }

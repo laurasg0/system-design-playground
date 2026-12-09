@@ -187,8 +187,17 @@ describe('ResourceNode metrics', () => {
     expect(metrics.offeredUtilization).toBeCloseTo(1)
   })
 
-  it('rejects a non-positive finalize time', () => {
-    expect(() => node(1, 100, 1).finalize(0)).toThrow(RangeError)
+  it('reports time-based metrics as unavailable without a window', () => {
+    const metrics = node(1, 100, 1).finalize(0)
+    expect(metrics.meanQueue).toBeUndefined()
+    expect(metrics.utilization).toBeUndefined()
+    expect(metrics.throughputPerSecond).toBeUndefined()
+    expect(metrics.offeredLoadErlangs).toBeUndefined()
+    expect(metrics.offeredUtilization).toBeUndefined()
+  })
+
+  it('rejects a negative finalize time', () => {
+    expect(() => node(1, 100, 1).finalize(-1)).toThrow(RangeError)
   })
 
   it('derives theoretical capacity from concurrency and service time', () => {

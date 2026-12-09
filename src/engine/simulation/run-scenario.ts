@@ -18,6 +18,26 @@ export interface ScenarioConfig {
   readonly db: ResourceNodeConfig
 }
 
+export interface CancellationSignal {
+  readonly aborted: boolean
+}
+
+export interface RunOptions {
+  readonly signal?: CancellationSignal
+  readonly maxEvents?: number
+  readonly maxRequests?: number
+}
+
+export const SCENARIO_LIMITS = {
+  arrivalRatePerSecond: 1000,
+  horizonMs: 600_000,
+  servers: 64,
+  serviceMeanMs: 60_000,
+  capacity: 10_000,
+  maxEvents: 1_000_000,
+  maxRequests: 500_000,
+} as const
+
 export type SimulationEvent =
   | { readonly kind: 'request-generated'; readonly requestId: number }
   | { readonly kind: 'api-service-start'; readonly requestId: number; readonly serverIndex: number }
@@ -44,7 +64,7 @@ export interface RunMetrics {
   readonly pending: number
   readonly rejectedByNode: { readonly api: number; readonly db: number }
   readonly rejectionRate: number | undefined
-  readonly throughputPerSecond: number
+  readonly throughputPerSecond: number | undefined
   readonly latency: LatencyMetrics
   readonly endToEndWaitMs: number | undefined
   readonly systemCapacityPerSecond: number
@@ -52,8 +72,18 @@ export interface RunMetrics {
   readonly db: ResourceNodeMetrics
 }
 
+export type RunStatus =
+  | { readonly state: 'completed' }
+  | {
+      readonly state: 'interrupted'
+      readonly reason: 'event-budget' | 'request-budget'
+      readonly limit: number
+    }
+  | { readonly state: 'cancelled' }
+
 export interface RunResult {
-  readonly status: 'completed'
+  readonly status: RunStatus
+  readonly partial: boolean
   readonly config: ScenarioConfig
   readonly simulatedMs: number
   readonly metrics: RunMetrics
@@ -78,13 +108,12 @@ interface NodeDriver {
   readonly scheduleEnd: (requestId: number, serverIndex: number, time: number) => void
 }
 
-export function runScenario(config: ScenarioConfig): RunResult {
-  if (!Number.isFinite(config.arrivalRatePerSecond) || !(config.arrivalRatePerSecond > 0)) {
-    throw new RangeError('arrivalRatePerSecond must be positive and finite')
-  }
-  if (!Number.isFinite(config.horizonMs) || !(config.horizonMs > 0)) {
-    throw new RangeError('horizonMs must be positive and finite')
-  }
+export function runScenario(config: ScenarioConfig, options: RunOptions = {}): RunResult {
+  validateConfig(config)
+  const maxEvents = options.maxEvents ?? SCENARIO_LIMITS.maxEvents
+  const maxRequests = options.maxRequests ?? SCENARIO_LIMITS.maxRequests
+  requireBetween('maxEvents', maxEvents, 1, SCENARIO_LIMITS.maxEvents)
+  requireBetween('maxRequests', maxRequests, 1, SCENARIO_LIMITS.maxRequests)
 
   const api = new ResourceNode<number>(config.api)
   const db = new ResourceNode<number>(config.db)
@@ -171,8 +200,26 @@ export function runScenario(config: ScenarioConfig): RunResult {
 
   scheduleArrival(sampleExponential(arrivals, interarrivalMean))
 
+  let status: RunStatus = { state: 'completed' }
+  let effectiveMs = config.horizonMs
+
   for (let scheduled = agenda.pop(); scheduled; scheduled = agenda.pop()) {
+    if (options.signal?.aborted) {
+      status = { state: 'cancelled' }
+      effectiveMs = clock.now
+      break
+    }
     if (scheduled.time > config.horizonMs) {
+      break
+    }
+    if (log.size >= maxEvents) {
+      status = { state: 'interrupted', reason: 'event-budget', limit: maxEvents }
+      effectiveMs = clock.now
+      break
+    }
+    if (scheduled.event.kind === 'arrival' && generated >= maxRequests) {
+      status = { state: 'interrupted', reason: 'request-budget', limit: maxRequests }
+      effectiveMs = clock.now
       break
     }
     const time = scheduled.time
@@ -221,15 +268,15 @@ export function runScenario(config: ScenarioConfig): RunResult {
     }
   }
 
-  const horizon = config.horizonMs
-  const apiMetrics = api.finalize(horizon)
-  const dbMetrics = db.finalize(horizon)
+  const apiMetrics = api.finalize(effectiveMs)
+  const dbMetrics = db.finalize(effectiveMs)
   const rejected = apiMetrics.rejected + dbMetrics.rejected
 
   return {
-    status: 'completed',
+    status,
+    partial: status.state !== 'completed',
     config,
-    simulatedMs: horizon,
+    simulatedMs: effectiveMs,
     metrics: {
       generated,
       completed,
@@ -237,7 +284,7 @@ export function runScenario(config: ScenarioConfig): RunResult {
       pending: generated - completed - rejected,
       rejectedByNode: { api: apiMetrics.rejected, db: dbMetrics.rejected },
       rejectionRate: generated > 0 ? rejected / generated : undefined,
-      throughputPerSecond: (completed * 1000) / horizon,
+      throughputPerSecond: effectiveMs > 0 ? (completed * 1000) / effectiveMs : undefined,
       latency: {
         samples: latencies.length,
         meanMs: mean(latencies),
@@ -259,4 +306,36 @@ function mean(values: readonly number[]): number | undefined {
     return undefined
   }
   return values.reduce((sum, value) => sum + value, 0) / values.length
+}
+
+function validateConfig(config: ScenarioConfig): void {
+  requirePositive(
+    'arrivalRatePerSecond',
+    config.arrivalRatePerSecond,
+    SCENARIO_LIMITS.arrivalRatePerSecond,
+  )
+  requirePositive('horizonMs', config.horizonMs, SCENARIO_LIMITS.horizonMs)
+  for (const [name, node] of [
+    ['api', config.api],
+    ['db', config.db],
+  ] as const) {
+    if (!Number.isInteger(node.servers) || !Number.isInteger(node.capacity)) {
+      throw new RangeError(`${name} servers and capacity must be integers`)
+    }
+    requireBetween(`${name}.servers`, node.servers, 1, SCENARIO_LIMITS.servers)
+    requirePositive(`${name}.serviceMeanMs`, node.serviceMeanMs, SCENARIO_LIMITS.serviceMeanMs)
+    requireBetween(`${name}.capacity`, node.capacity, node.servers, SCENARIO_LIMITS.capacity)
+  }
+}
+
+function requirePositive(name: string, value: number, max: number): void {
+  if (!Number.isFinite(value) || !(value > 0) || value > max) {
+    throw new RangeError(`${name} must be greater than 0 and at most ${max}`)
+  }
+}
+
+function requireBetween(name: string, value: number, min: number, max: number): void {
+  if (!Number.isFinite(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be between ${min} and ${max}`)
+  }
 }
