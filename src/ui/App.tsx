@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react'
-import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
+import type { RunResult, ScenarioConfig } from '../engine'
 import { exportRun } from './export/export-run'
 import { EventExplorer } from './components/EventExplorer'
 import { MetricsPanel } from './components/MetricsPanel'
@@ -19,6 +19,7 @@ import {
   type PlaygroundState,
 } from './state/playground-state'
 import { loadConfig, saveConfig, type KeyValueStore } from './state/storage'
+import { useSimulation } from './worker/use-simulation'
 
 const STEP_LABEL_KEYS: Record<GuidedStep, MessageKey> = {
   objective: 'stepObjective',
@@ -46,8 +47,10 @@ function Playground() {
     saveConfig(window.localStorage, state.config)
   }, [state.config])
 
+  const simulation = useSimulation()
+
   const run = () => {
-    dispatch({ type: 'run-completed', result: runScenario(state.config) })
+    simulation.run(state.config, (result) => dispatch({ type: 'run-completed', result }))
   }
   const updateConfig = (config: ScenarioConfig) => dispatch({ type: 'set-config', config })
 
@@ -184,9 +187,26 @@ function Playground() {
 
         {state.step === 'run' && (
           <div className="stack">
-            <button type="button" className="primary-action" onClick={run}>
-              {t('runButton')}
-            </button>
+            <div className="run-actions">
+              <button
+                type="button"
+                className="primary-action"
+                onClick={run}
+                disabled={simulation.running}
+              >
+                {simulation.running ? t('runRunning') : t('runButton')}
+              </button>
+              {simulation.running && (
+                <button type="button" className="secondary-action" onClick={simulation.cancel}>
+                  {t('runCancel')}
+                </button>
+              )}
+            </div>
+            {simulation.error !== undefined && (
+              <p className="field-error" role="alert">
+                {t('runError')}: {simulation.error}
+              </p>
+            )}
             <p className="hint">{t('runHint')}</p>
           </div>
         )}

@@ -39,7 +39,7 @@ export const SCENARIO_LIMITS = {
   servers: 64,
   serviceMeanMs: 60_000,
   capacity: 10_000,
-  maxEvents: 1_000_000,
+  maxEvents: 500_000,
   maxRequests: 500_000,
 } as const
 

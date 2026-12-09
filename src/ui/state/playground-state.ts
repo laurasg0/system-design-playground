@@ -134,7 +134,7 @@ export function playgroundReducer(
       return {
         ...state,
         result: action.result,
-        runs: [...state.runs, action.result].slice(-10),
+        runs: [...state.runs, action.result].slice(-2),
         step: 'observe',
       }
   }

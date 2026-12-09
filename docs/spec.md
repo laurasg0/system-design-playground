@@ -205,7 +205,7 @@ Dirección confirmada: Engineering Studio + Product Experience + Interactive Sys
 - Topología: SVG/HTML propio para la topología fija; sin React Flow.
 - Gráficos: SVG propio simple.
 - Reproducción: `requestAnimationFrame` sobre el registro de eventos, separada del cálculo.
-- **Hilo principal primero, condicionado a medición:** antes de fijar dónde corre el motor se hace un benchmark con cargas de referencia. Si el cálculo bloquea perceptiblemente la interfaz o impide cancelar, se pasa a Web Worker. El motor no accede a DOM ni a APIs de entorno: debe ser independiente de ambos entornos.
+- **Motor en Web Worker (decidido con benchmark, ADR-0006):** el peor caso medido bloquea cientos de milisegundos en el hilo principal e impide cancelar; el motor corre en un Web Worker y la cancelación termina el worker. El motor no accede a DOM ni a APIs de entorno: es independiente de ambos entornos y corre igual en Node para los tests.
 - i18n: diccionarios tipados es/en con una función `t`, sin librería dedicada.
 - Dependencias de producción mínimas (react, react-dom); cada dependencia adicional debe justificarse.
 - No monorepo, no React Flow, no stores externos, no patrones arquitectónicos complejos sin necesidad demostrada.
@@ -236,7 +236,7 @@ Dirección confirmada: Engineering Studio + Product Experience + Interactive Sys
 - λ ∈ (0, 1000] req/s; C ∈ [1, 64]; K ∈ [C, 10 000]; E[S] ∈ (0, 60 000] ms; horizonte ∈ (0, 600] s simulados.
 - Presupuesto técnico por ejecución: máximo de eventos y máximo de peticiones generadas (valores iniciales conservadores, ajustados tras el benchmark; siempre reportados al alcanzarse).
 - **Volumen del registro:** límite explícito de eventos por ejecución y estimación de memoria del registro (eventos × coste medio por evento, medido). La comparación conserva dos ejecuciones, y la exportación puede incluir todos los eventos: el límite se aplica por ejecución, el total retenido se documenta y la exportación completa avisa de su tamaño.
-- Presupuesto de rendimiento: se define **después** de medir con cargas de referencia.
+- Presupuesto de rendimiento (medido en ADR-0006): ejecución individual ≤ 1 s en hardware de referencia; 500 000 eventos y 500 000 peticiones por ejecución (≈ 90 MB estimados); como máximo dos ejecuciones retenidas para la comparación.
 
 ## 15. Plan de entrega: fases y tickets verticales
 

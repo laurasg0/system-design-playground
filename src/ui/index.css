@@ -643,3 +643,10 @@ select:focus-visible {
 .checkbox-field input {
   accent-color: var(--accent);
 }
+
+.run-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
