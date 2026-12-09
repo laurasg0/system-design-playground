@@ -105,6 +105,16 @@ const es = {
   reflectQ1: '¿Qué componente era el cuello de botella y cómo lo deduces de las métricas?',
   reflectQ2: '¿Por qué la latencia crece más que proporcionalmente con la carga?',
   reflectQ3: '¿Qué cambiarías en la arquitectura y qué esperarías observar después?',
+  modelDetailsTitle: 'Supuestos y limitaciones del modelo',
+  modelDetail1:
+    'Las llegadas son Poisson y los tiempos de servicio exponenciales; no modelan distribuciones reales de latencia.',
+  modelDetail2: 'La API no se bloquea esperando a la BD: libera su unidad al despachar.',
+  modelDetail3: 'No hay tiempo de red, timeouts, reintentos ni calentamiento en las ejecuciones.',
+  modelDetail4:
+    'Las llegadas a la BD provienen de las salidas de la API y no son necesariamente Poisson.',
+  modelDetail5:
+    'Los límites técnicos protegen el navegador: una ejecución puede terminar interrumpida y marcarse como parcial.',
+  modelDetail6: 'Los resultados son didácticos, no predicciones fiables de producción.',
   back: 'Atrás',
   next: 'Siguiente',
   statusCompleted: 'Completada',
@@ -221,6 +231,15 @@ const en: Record<MessageKey, string> = {
   reflectQ1: 'Which component was the bottleneck, and how do the metrics tell you?',
   reflectQ2: 'Why does latency grow faster than the load?',
   reflectQ3: 'What would you change in the architecture, and what would you expect to see?',
+  modelDetailsTitle: 'Model assumptions and limitations',
+  modelDetail1:
+    'Arrivals are Poisson and service times exponential; they do not model real latency distributions.',
+  modelDetail2: 'The API does not block waiting for the DB: it releases its unit when dispatching.',
+  modelDetail3: 'There is no network time, timeouts, retries or warm-up in user runs.',
+  modelDetail4: 'DB arrivals come from API departures and are not necessarily Poisson.',
+  modelDetail5:
+    'Technical limits protect the browser: a run may end interrupted and be marked as partial.',
+  modelDetail6: 'Results are didactic, not reliable production predictions.',
   back: 'Back',
   next: 'Next',
   statusCompleted: 'Completed',

@@ -223,11 +223,24 @@ function Playground() {
         )}
 
         {state.step === 'reflect' && (
-          <ol className="prose reflect-list">
-            <li>{t('reflectQ1')}</li>
-            <li>{t('reflectQ2')}</li>
-            <li>{t('reflectQ3')}</li>
-          </ol>
+          <div className="stack-wide">
+            <ol className="prose reflect-list">
+              <li>{t('reflectQ1')}</li>
+              <li>{t('reflectQ2')}</li>
+              <li>{t('reflectQ3')}</li>
+            </ol>
+            <details className="model-details">
+              <summary>{t('modelDetailsTitle')}</summary>
+              <ul className="prose">
+                <li>{t('modelDetail1')}</li>
+                <li>{t('modelDetail2')}</li>
+                <li>{t('modelDetail3')}</li>
+                <li>{t('modelDetail4')}</li>
+                <li>{t('modelDetail5')}</li>
+                <li>{t('modelDetail6')}</li>
+              </ul>
+            </details>
+          </div>
         )}
       </main>
 
