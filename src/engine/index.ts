@@ -11,12 +11,15 @@ export { sampleExponential } from './random/exponential'
 export { createStream, type Random } from './random/random'
 export {
   runScenario,
+  SCENARIO_LIMITS,
   type CancellationSignal,
+  type RandomSource,
   type RunMetrics,
   type RunOptions,
   type RunResult,
   type RunStatus,
   type ScenarioConfig,
   type SimulationEvent,
+  type StreamFactory,
 } from './simulation/run-scenario'
 export { SimClock } from './time/clock'

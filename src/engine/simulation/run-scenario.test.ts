@@ -105,9 +105,7 @@ describe('runScenario', () => {
     const first = runScenario(baseConfig)
     const second = runScenario(baseConfig)
     expect(second.metrics).toEqual(first.metrics)
-    expect(second.events.map((entry) => entry.event)).toEqual(
-      first.events.map((entry) => entry.event),
-    )
+    expect(second.events).toEqual(first.events)
     expect(runScenario({ ...baseConfig, seed: 43 }).metrics.latency.meanMs).not.toBe(
       first.metrics.latency.meanMs,
     )
@@ -226,5 +224,23 @@ describe('runScenario limits and states', () => {
       RangeError,
     )
     expect(() => runScenario(baseConfig, { maxEvents: 0 })).toThrow(RangeError)
+  })
+
+  it('matches a frozen golden result for a fixed seed', () => {
+    const result = runScenario(baseConfig, { maxRequests: 5 })
+
+    expect(result.simulatedMs).toBeCloseTo(254.963977, 6)
+    expect(result.metrics.generated).toBe(5)
+    expect(result.metrics.completed).toBe(4)
+    expect(result.metrics.rejected).toBe(0)
+    expect(result.metrics.pending).toBe(1)
+    expect(result.metrics.latency.samples).toBe(4)
+    expect(result.metrics.latency.meanMs).toBeCloseTo(53.667338, 6)
+    expect(result.metrics.latency.p50Ms).toBeCloseTo(51.324153, 6)
+    expect(result.metrics.latency.p95Ms).toBeCloseTo(63.919375, 6)
+    expect(result.metrics.latency.p99Ms).toBeCloseTo(63.919375, 6)
+    expect(result.metrics.throughputPerSecond).toBeCloseTo(15.688491, 6)
+    expect(result.metrics.api.utilization).toBeCloseTo(0.180735, 6)
+    expect(result.metrics.db.utilization).toBeCloseTo(0.135558, 6)
   })
 })

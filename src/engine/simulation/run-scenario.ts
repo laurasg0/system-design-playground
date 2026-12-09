@@ -7,7 +7,7 @@ import {
   type ResourceNodeMetrics,
 } from '../node/resource-node'
 import { sampleExponential } from '../random/exponential'
-import { createStream } from '../random/random'
+import { createStream, type Random } from '../random/random'
 import { SimClock } from '../time/clock'
 
 export interface ScenarioConfig {
@@ -22,10 +22,15 @@ export interface CancellationSignal {
   readonly aborted: boolean
 }
 
+export type RandomSource = 'arrival' | 'api-service' | 'db-service'
+
+export type StreamFactory = (seed: number, source: RandomSource) => Random
+
 export interface RunOptions {
   readonly signal?: CancellationSignal
   readonly maxEvents?: number
   readonly maxRequests?: number
+  readonly streamFactory?: StreamFactory
 }
 
 export const SCENARIO_LIMITS = {
@@ -120,9 +125,10 @@ export function runScenario(config: ScenarioConfig, options: RunOptions = {}): R
   const agenda = new EventQueue<AgendaEvent>()
   const clock = new SimClock()
   const log = new EventLog<SimulationEvent>()
-  const arrivals = createStream(config.seed, 'arrival')
-  const apiService = createStream(config.seed, 'api-service')
-  const dbService = createStream(config.seed, 'db-service')
+  const streamFor = options.streamFactory ?? createStream
+  const arrivals = streamFor(config.seed, 'arrival')
+  const apiService = streamFor(config.seed, 'api-service')
+  const dbService = streamFor(config.seed, 'db-service')
 
   const interarrivalMean = 1000 / config.arrivalRatePerSecond
   const generatedAt: number[] = []
