@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+  --background: #0b0f0c;
+  --surface: #131914;
+  --foreground: #e8ece9;
+  --accent: #c5e478;
+  --border: #26302a;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.app h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.app p {
+  margin: 0;
+  color: var(--accent);
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+  font-size: 0.875rem;
+}
