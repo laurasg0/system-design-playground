@@ -1,12 +1,14 @@
-import { useReducer } from 'react'
-import { runScenario, type RunResult } from '../engine'
+import { useReducer, useState } from 'react'
+import { runScenario, type RunResult, type ScenarioConfig } from '../engine'
 import { I18nProvider, useI18n } from './i18n/i18n'
 import type { Locale, MessageKey } from './i18n/messages'
 import {
   GUIDED_STEPS,
   initialPlaygroundState,
   playgroundReducer,
+  withParam,
   type GuidedStep,
+  type ParamField,
 } from './state/playground-state'
 
 const STEP_LABEL_KEYS: Record<GuidedStep, MessageKey> = {
@@ -34,6 +36,7 @@ function Playground() {
   const run = () => {
     dispatch({ type: 'run-completed', result: runScenario(state.config) })
   }
+  const updateConfig = (config: ScenarioConfig) => dispatch({ type: 'set-config', config })
 
   return (
     <div className="app-shell">
@@ -88,46 +91,81 @@ function Playground() {
         )}
 
         {state.step === 'configure' && (
-          <div className="stack">
-            <p className="prose">{t('configureIntro')}</p>
-            <dl className="config-grid">
-              <div>
-                <dt>{t('arrivalRate')}</dt>
-                <dd>{state.config.arrivalRatePerSecond} req/s</dd>
+          <div className="stack-wide">
+            <p className="hint">{t('configResetNotice')}</p>
+            <fieldset className="field-group">
+              <legend>{t('globalSection')}</legend>
+              <div className="field-grid">
+                <ParamInput
+                  label={t('arrivalRate')}
+                  unit="req/s"
+                  field="arrivalRatePerSecond"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('horizon')}
+                  unit="ms"
+                  field="horizonMs"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('seed')}
+                  field="seed"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
               </div>
-              <div>
-                <dt>{t('horizon')}</dt>
-                <dd>{state.config.horizonMs / 1000} s</dd>
+            </fieldset>
+            <fieldset className="field-group">
+              <legend>{t('apiSection')}</legend>
+              <div className="field-grid">
+                <ParamInput
+                  label={t('servers')}
+                  field="api.servers"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('serviceMean')}
+                  unit="ms"
+                  field="api.serviceMeanMs"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('capacity')}
+                  field="api.capacity"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
               </div>
-              <div>
-                <dt>{t('seed')}</dt>
-                <dd>{state.config.seed}</dd>
+            </fieldset>
+            <fieldset className="field-group">
+              <legend>{t('dbSection')}</legend>
+              <div className="field-grid">
+                <ParamInput
+                  label={t('servers')}
+                  field="db.servers"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('serviceMean')}
+                  unit="ms"
+                  field="db.serviceMeanMs"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
+                <ParamInput
+                  label={t('capacity')}
+                  field="db.capacity"
+                  config={state.config}
+                  onChange={updateConfig}
+                />
               </div>
-              <div>
-                <dt>API · {t('servers')}</dt>
-                <dd>{state.config.api.servers}</dd>
-              </div>
-              <div>
-                <dt>API · {t('serviceMean')}</dt>
-                <dd>{state.config.api.serviceMeanMs} ms</dd>
-              </div>
-              <div>
-                <dt>API · {t('capacity')}</dt>
-                <dd>{state.config.api.capacity}</dd>
-              </div>
-              <div>
-                <dt>BD · {t('servers')}</dt>
-                <dd>{state.config.db.servers}</dd>
-              </div>
-              <div>
-                <dt>BD · {t('serviceMean')}</dt>
-                <dd>{state.config.db.serviceMeanMs} ms</dd>
-              </div>
-              <div>
-                <dt>BD · {t('capacity')}</dt>
-                <dd>{state.config.db.capacity}</dd>
-              </div>
-            </dl>
+            </fieldset>
           </div>
         )}
 
@@ -171,6 +209,73 @@ function Playground() {
       </footer>
     </div>
   )
+}
+
+interface ParamInputProps {
+  readonly label: string
+  readonly unit?: string
+  readonly field: ParamField
+  readonly config: ScenarioConfig
+  readonly onChange: (config: ScenarioConfig) => void
+}
+
+function ParamInput({ label, unit, field, config, onChange }: ParamInputProps) {
+  const { t } = useI18n()
+  const [draft, setDraft] = useState(() => String(currentValue(config, field)))
+  const [invalid, setInvalid] = useState(false)
+  const integer = field === 'seed' || field.endsWith('servers') || field.endsWith('capacity')
+
+  return (
+    <label className="field">
+      <span className="field-label">
+        {label}
+        {unit !== undefined && <span className="field-unit"> ({unit})</span>}
+      </span>
+      <input
+        type="number"
+        step={integer ? 1 : 'any'}
+        className={invalid ? 'field-input field-input-invalid' : 'field-input'}
+        value={draft}
+        onChange={(event) => {
+          const text = event.target.value
+          setDraft(text)
+          const next = text.trim() === '' ? undefined : withParam(config, field, Number(text))
+          setInvalid(next === undefined)
+          if (next !== undefined) {
+            onChange(next)
+          }
+        }}
+      />
+      {invalid && (
+        <span className="field-error" role="alert">
+          {t('invalidParam')}
+        </span>
+      )}
+    </label>
+  )
+}
+
+function currentValue(config: ScenarioConfig, field: ParamField): number {
+  switch (field) {
+    case 'arrivalRatePerSecond':
+      return config.arrivalRatePerSecond
+    case 'horizonMs':
+      return config.horizonMs
+    case 'seed':
+      return config.seed
+    case 'api.servers':
+      return config.api.servers
+    case 'api.serviceMeanMs':
+      return config.api.serviceMeanMs
+    case 'api.capacity':
+      return config.api.capacity
+    case 'db.servers':
+      return config.db.servers
+    case 'db.serviceMeanMs':
+      return config.db.serviceMeanMs
+    case 'db.capacity':
+      return config.db.capacity
+  }
 }
 
 function ObserveStep({ result }: { readonly result: RunResult | undefined }) {

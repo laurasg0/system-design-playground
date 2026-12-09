@@ -1,4 +1,4 @@
-import type { RunResult, ScenarioConfig } from '../../engine'
+import { SCENARIO_LIMITS, type RunResult, type ScenarioConfig } from '../../engine'
 
 export type GuidedStep =
   'objective' | 'hypothesis' | 'configure' | 'run' | 'observe' | 'compare' | 'reflect'
@@ -33,6 +33,75 @@ export const initialPlaygroundState: PlaygroundState = {
   hypothesis: '',
   config: DEFAULT_SCENARIO,
   result: undefined,
+}
+
+export type ParamField =
+  | 'arrivalRatePerSecond'
+  | 'horizonMs'
+  | 'seed'
+  | 'api.servers'
+  | 'api.serviceMeanMs'
+  | 'api.capacity'
+  | 'db.servers'
+  | 'db.serviceMeanMs'
+  | 'db.capacity'
+
+export function withParam(
+  config: ScenarioConfig,
+  field: ParamField,
+  value: number,
+): ScenarioConfig | undefined {
+  if (!Number.isFinite(value)) {
+    return undefined
+  }
+  switch (field) {
+    case 'arrivalRatePerSecond':
+      return value > 0 && value <= SCENARIO_LIMITS.arrivalRatePerSecond
+        ? { ...config, arrivalRatePerSecond: value }
+        : undefined
+    case 'horizonMs':
+      return value > 0 && value <= SCENARIO_LIMITS.horizonMs
+        ? { ...config, horizonMs: value }
+        : undefined
+    case 'seed':
+      return Number.isInteger(value) && value >= 0 && value <= 2 ** 31 - 1
+        ? { ...config, seed: value }
+        : undefined
+    case 'api.servers':
+      return isServers(value, config.api.capacity)
+        ? { ...config, api: { ...config.api, servers: value } }
+        : undefined
+    case 'api.serviceMeanMs':
+      return value > 0 && value <= SCENARIO_LIMITS.serviceMeanMs
+        ? { ...config, api: { ...config.api, serviceMeanMs: value } }
+        : undefined
+    case 'api.capacity':
+      return isCapacity(value, config.api.servers)
+        ? { ...config, api: { ...config.api, capacity: value } }
+        : undefined
+    case 'db.servers':
+      return isServers(value, config.db.capacity)
+        ? { ...config, db: { ...config.db, servers: value } }
+        : undefined
+    case 'db.serviceMeanMs':
+      return value > 0 && value <= SCENARIO_LIMITS.serviceMeanMs
+        ? { ...config, db: { ...config.db, serviceMeanMs: value } }
+        : undefined
+    case 'db.capacity':
+      return isCapacity(value, config.db.servers)
+        ? { ...config, db: { ...config.db, capacity: value } }
+        : undefined
+  }
+}
+
+function isServers(value: number, capacity: number): boolean {
+  return (
+    Number.isInteger(value) && value >= 1 && value <= SCENARIO_LIMITS.servers && value <= capacity
+  )
+}
+
+function isCapacity(value: number, servers: number): boolean {
+  return Number.isInteger(value) && value >= servers && value <= SCENARIO_LIMITS.capacity
 }
 
 export type PlaygroundAction =

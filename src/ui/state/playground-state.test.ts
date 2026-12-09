@@ -5,6 +5,7 @@ import {
   GUIDED_STEPS,
   initialPlaygroundState,
   playgroundReducer,
+  withParam,
 } from './playground-state'
 
 describe('playgroundReducer', () => {
@@ -49,5 +50,30 @@ describe('playgroundReducer', () => {
     const state = playgroundReducer(initialPlaygroundState, { type: 'run-completed', result })
     expect(state.result).toBe(result)
     expect(state.step).toBe('observe')
+  })
+})
+
+describe('withParam', () => {
+  it('applies a valid change', () => {
+    const next = withParam(DEFAULT_SCENARIO, 'arrivalRatePerSecond', 35)
+    expect(next?.arrivalRatePerSecond).toBe(35)
+  })
+
+  it('rejects values outside the MVP limits', () => {
+    expect(withParam(DEFAULT_SCENARIO, 'arrivalRatePerSecond', 0)).toBeUndefined()
+    expect(withParam(DEFAULT_SCENARIO, 'arrivalRatePerSecond', 1001)).toBeUndefined()
+    expect(withParam(DEFAULT_SCENARIO, 'horizonMs', 600_001)).toBeUndefined()
+  })
+
+  it('rejects non-integer servers and capacity below servers', () => {
+    expect(withParam(DEFAULT_SCENARIO, 'api.servers', 1.5)).toBeUndefined()
+    expect(withParam(DEFAULT_SCENARIO, 'api.capacity', 1)).toBeUndefined()
+    expect(withParam(DEFAULT_SCENARIO, 'api.capacity', 20)?.api.capacity).toBe(20)
+  })
+
+  it('rejects raising servers above the current capacity', () => {
+    const tight = { ...DEFAULT_SCENARIO, api: { servers: 2, serviceMeanMs: 20, capacity: 2 } }
+    expect(withParam(tight, 'api.servers', 3)).toBeUndefined()
+    expect(withParam(tight, 'api.servers', 2)?.api.servers).toBe(2)
   })
 })
