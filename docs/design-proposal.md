@@ -4,19 +4,19 @@ Dirección: Engineering Studio + Product Experience + Interactive Systems. Produ
 
 ## Tokens (tema oscuro)
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--background` | `#0B0F0C` | Fondo base |
-| `--surface` | `#131914` | Paneles |
-| `--surface-raised` | `#1A221C` | Tarjetas elevadas |
-| `--border` | `#26302A` | Bordes y separadores |
-| `--foreground` | `#E8ECE9` | Texto principal |
-| `--muted` | `#9AA69E` | Texto secundario |
-| `--accent` | `#C5E478` | Acento principal, énfasis, éxito |
-| `--accent-ink` | `#0B0F0C` | Texto sobre acento |
-| `--warning` | `#E8B84B` | Saturación |
-| `--danger` | `#FF6B6B` | Cola llena / rechazo |
-| `--info` | `#6EC1E4` | Información neutra |
+| Token              | Valor     | Uso                              |
+| ------------------ | --------- | -------------------------------- |
+| `--background`     | `#0B0F0C` | Fondo base                       |
+| `--surface`        | `#131914` | Paneles                          |
+| `--surface-raised` | `#1A221C` | Tarjetas elevadas                |
+| `--border`         | `#26302A` | Bordes y separadores             |
+| `--foreground`     | `#E8ECE9` | Texto principal                  |
+| `--muted`          | `#9AA69E` | Texto secundario                 |
+| `--accent`         | `#C5E478` | Acento principal, énfasis, éxito |
+| `--accent-ink`     | `#0B0F0C` | Texto sobre acento               |
+| `--warning`        | `#E8B84B` | Saturación                       |
+| `--danger`         | `#FF6B6B` | Cola llena / rechazo             |
+| `--info`           | `#6EC1E4` | Información neutra               |
 
 Los contrastes se verifican programáticamente en TB18; ningún color es el único portador de significado.
 
